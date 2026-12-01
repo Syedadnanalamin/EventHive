@@ -35,7 +35,38 @@ export async function createEventIntoDb(params: Event) {
     return rows[0];
 }
 
+export async function getAllEventsFromDb() {
+    const query = `
+        SELECT * FROM events
+        ORDER BY created_at DESC;
+    `;
+
+    const { rows } = await pool.query(query);
+
+    return rows;
+}
+
+export async function getSingleEventFromDb(id: number) {
+    const query = `
+        SELECT * FROM events
+        WHERE id = $1;
+    `;
+
+    const result = await pool.query(query, [id]);
+
+
+
+    if (result.rowCount === 0) {
+
+        throw new Error("Invalid event id!");
+
+    }
+
+    return result.rows[0];
+}
 export const eventsService = {
 
-    createEventIntoDb
+    createEventIntoDb,
+    getAllEventsFromDb,
+    getSingleEventFromDb
 }
