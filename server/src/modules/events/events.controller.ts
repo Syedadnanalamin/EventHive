@@ -1,13 +1,23 @@
 import { Request, Response } from "express";
+import { eventsService } from "./events.service";
 
-const createEvents = (req: Request, res: Response) => {
+const createEvents = async (req: Request, res: Response) => {
     try {
 
-        res.status(200).json({ success: true, message: "this is the event page" })
+        const eventPayload = {
+            organizer_id: req.user?.id,
+            ...req.body,
 
-        console.log("this is the user ", req.user)
+        }
+        const result = await eventsService.createEventIntoDb(eventPayload);
+
+        res.status(201).json({ success: true, message: "Event created successfully", data: result })
+
+
 
     } catch (error) {
+
+        res.status(400).json({ success: true, message: "Missing required fields" });
 
     }
 
