@@ -118,10 +118,36 @@ const updateEventFromDb = async (
 };
 
 
+const deleteEventFromDb = async (
+    event_id: number,
+    organizer_id: number
+) => {
+
+    const query = `
+        DELETE FROM events
+        WHERE id = $1
+        AND organizer_id = $2
+        RETURNING *;
+    `;
+
+    const { rows } = await pool.query(query, [
+        event_id,
+        organizer_id
+    ]);
+
+    if (rows.length === 0) {
+        throw new Error("Event not found or you are not authorized!");
+    }
+
+    return rows[0];
+};
+
+
 export const eventsService = {
 
     createEventIntoDb,
     getAllEventsFromDb,
     getSingleEventFromDb,
-    updateEventFromDb
+    updateEventFromDb,
+    deleteEventFromDb
 }

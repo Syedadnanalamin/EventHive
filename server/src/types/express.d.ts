@@ -11,3 +11,11 @@ declare global {
         }
     }
 }
+
+
+export interface bookEvent {
+
+    event_id: number,
+    tickets_booked: number,
+    attendee_id: number
+}
