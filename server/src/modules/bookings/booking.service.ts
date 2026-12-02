@@ -1,5 +1,6 @@
 import { pool } from "../../db";
 import { bookEvent } from "../../types/express";
+import { cancelBooking } from "../../types/typse";
 import { AppError } from "../../utils/AppError";
 
 const bookEventIntoDb = async (payload: bookEvent) => {
@@ -85,7 +86,72 @@ const bookEventIntoDb = async (payload: bookEvent) => {
 };
 
 
+
+const getMyBookedEventDb = async (attendee_id: number) => {
+
+    const query = `
+        SELECT
+            b.id,
+            json_build_object(
+                'id', e.id,
+                'title', e.title,
+                'date', e.date,
+                'location', e.location
+            ) AS event,
+            b.tickets_booked,
+            b.total_price,
+            b.status,
+            b.created_at
+        FROM bookings AS b
+        JOIN events AS e
+        ON b.event_id = e.id
+        WHERE b.attendee_id = $1
+        ORDER BY b.created_at DESC;
+    `;
+
+    const { rows } = await pool.query(query, [attendee_id]);
+
+
+    return rows;
+};
+
+
+
+
+const cancelBookingFromDb = async (payload: cancelBooking) => {
+
+    const { userId, bookingId } = payload;
+
+    const query = `
+        UPDATE bookings
+        SET status = 'cancelled'
+        WHERE id = $1
+        AND attendee_id = $2
+        AND status = 'confirmed'
+        RETURNING *;
+    `;
+
+    const { rows } = await pool.query(query, [
+        bookingId,
+        userId
+    ]);
+
+    if (rows.length === 0) {
+        throw new AppError(
+            404,
+            "Booking not found or you are not authorized to cancel!"
+        );
+    }
+
+    return rows[0];
+};
+
+
+
+
 export const bookingService = {
 
-    bookEventIntoDb
+    bookEventIntoDb,
+    getMyBookedEventDb,
+    cancelBookingFromDb
 }

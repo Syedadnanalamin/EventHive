@@ -80,7 +80,6 @@ const deleteSingleEvent = async (req: Request, res: Response) => {
     try {
 
         const organizer_id = req.user?.id as number;
-
         const event_id = Number(req.params.id);
         const result = await eventsService.deleteEventFromDb(event_id, organizer_id);
 
