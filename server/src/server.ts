@@ -3,7 +3,7 @@ import config from "./config";
 import { initDb } from "./db";
 
 async function main() {
-    initDb();
+    await initDb();
     app.listen(config.port, () => {
         console.log("server is listeing to", config.port);
     })
@@ -11,4 +11,6 @@ async function main() {
 
 }
 
-main(); 
+main();
+
+export default app;
