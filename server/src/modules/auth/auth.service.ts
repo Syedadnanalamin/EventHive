@@ -61,14 +61,14 @@ const logIntoDb = async (payload: Luser) => {
         role: user.rows[0].role
     }
 
-    const accessToken = jwt.sign(jwtPayload, config.jwt_sicret, {
+    const token = jwt.sign(jwtPayload, config.jwt_sicret, {
         expiresIn: "7d",
     });
 
 
 
     return {
-        accessToken, user: {
+        token, user: {
 
             id: user.rows[0].id,
             name: user.rows[0].name,

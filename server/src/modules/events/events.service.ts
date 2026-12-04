@@ -1,9 +1,11 @@
 import { pool } from "../../db";
+import { AppError } from "../../utils/AppError";
 import { Event } from "./events.interface";
 
 
 
 const createEventIntoDb = async (params: Event) => {
+
     const query = `
     INSERT INTO events (
       title,

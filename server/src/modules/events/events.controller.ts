@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import { eventsService } from "./events.service";
+import { AppError } from "../../utils/AppError";
 
 const createEvents = async (req: Request, res: Response) => {
     try {
@@ -17,7 +18,16 @@ const createEvents = async (req: Request, res: Response) => {
 
     } catch (error) {
 
-        res.status(400).json({ success: true, message: "Missing required fields" });
+        if (error instanceof AppError) {
+
+            res.status(error.statusCode).json({ success: false, message: error.message, error: error });
+        }
+
+        else {
+
+
+            res.status(400).json({ success: false, message: "Invalid user input format" })
+        }
 
     }
 
