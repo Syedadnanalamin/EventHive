@@ -44,6 +44,7 @@ const getAllEventsFromDb = async () => {
     `;
 
     const { rows } = await pool.query(query);
+    console.log(rows)
 
     return rows;
 }
@@ -125,17 +126,36 @@ const deleteEventFromDb = async (
     organizer_id: number
 ) => {
 
-    const query = `
+    // Step 1: Check confirmed bookings
+    const bookingQuery = `
+        SELECT id
+        FROM bookings
+        WHERE event_id = $1
+        AND status = 'confirmed'
+        LIMIT 1;
+    `;
+
+    const { rows: bookingRows } = await pool.query(
+        bookingQuery,
+        [event_id]
+    );
+
+    if (bookingRows.length > 0) {
+        throw new Error("Cannot delete event because it has confirmed bookings!");
+    }
+
+    // Step 2: Delete event
+    const deleteQuery = `
         DELETE FROM events
         WHERE id = $1
         AND organizer_id = $2
         RETURNING *;
     `;
 
-    const { rows } = await pool.query(query, [
-        event_id,
-        organizer_id
-    ]);
+    const { rows } = await pool.query(
+        deleteQuery,
+        [event_id, organizer_id]
+    );
 
     if (rows.length === 0) {
         throw new Error("Event not found or you are not authorized!");
@@ -143,7 +163,6 @@ const deleteEventFromDb = async (
 
     return rows[0];
 };
-
 
 export const eventsService = {
 
