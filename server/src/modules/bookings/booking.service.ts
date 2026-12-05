@@ -118,33 +118,64 @@ const getMyBookedEventDb = async (attendee_id: number) => {
 
 
 
+
 const cancelBookingFromDb = async (payload: cancelBooking) => {
 
     const { userId, bookingId } = payload;
 
+    // Check booking existence
+    const { rows: bookingRows } = await pool.query(
+        `SELECT * FROM bookings WHERE id = $1`,
+        [bookingId]
+    );
+
+    if (bookingRows.length === 0) {
+        throw new AppError(404, "Booking not found");
+    }
+
+    const booking = bookingRows[0];
+
+    // Check ownership
+    if (booking.attendee_id !== userId) {
+        throw new AppError(403, "You are not authorized");
+    }
+
+    // Check already cancelled
+    if (booking.status === "cancelled") {
+        throw new AppError(409, "Booking already cancelled");
+    }
+
+    // Check event date
+    const { rows: eventRows } = await pool.query(
+        `SELECT date FROM events WHERE id = $1`,
+        [booking.event_id]
+    );
+
+    if (new Date(eventRows[0].date) <= new Date()) {
+        throw new AppError(400, "Event has already started");
+    }
+
     const query = `
         UPDATE bookings
-        SET status = 'cancelled'
+        SET status = 'cancelled',
+            updated_at = NOW()
         WHERE id = $1
-        AND attendee_id = $2
-        AND status = 'confirmed'
         RETURNING *;
     `;
 
-    const { rows } = await pool.query(query, [
-        bookingId,
-        userId
-    ]);
+    const { rows } = await pool.query(query, [bookingId]);
 
-    if (rows.length === 0) {
-        throw new AppError(
-            404,
-            "Booking not found or you are not authorized to cancel!"
-        );
-    }
+    // Restore available seats
+    await pool.query(
+        `UPDATE events
+         SET available_seats = available_seats + $1
+         WHERE id = $2`,
+        [booking.tickets_booked, booking.event_id]
+    );
 
     return rows[0];
 };
+
 
 
 
